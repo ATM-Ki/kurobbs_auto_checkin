@@ -43,14 +43,14 @@ class KurobbsClient:
                 "countrycode": "CN",
                 "ip": "10.0.2.233",
                 "model": "2211133C",
-                "source": "android",
+                "source": "h5",
                 "lang": "zh-Hans",
-                "version": "1.0.9",
-                "versioncode": "1090",
+                "version": "4.0.1",
+                "versioncode": "401",
                 "token": self.token,
                 "content-type": "application/x-www-form-urlencoded; charset=utf-8",
                 "accept-encoding": "gzip",
-                "user-agent": "okhttp/3.10.0",
+                "user-agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36", "origin": "https://www.kurobbs.com", "referer": "https://www.kurobbs.com/",
             }
         )
         self.result: Dict[str, str] = {}
