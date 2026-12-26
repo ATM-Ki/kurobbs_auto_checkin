@@ -1,0 +1,27 @@
+name: 邮件推送测试
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mail:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install -r requirements.txt
+      - name: 仅发送测试邮件，不执行签到
+        env:
+          TOKEN: mail-test
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: |
+          python -c 'import os; from settings import Settings; from ext_notification import NotificationService; NotificationService(Settings.load())._send_email("库街区自动签到 · 邮件测试", "库街区云端 SMTP 配置成功；本次未执行签到。")'
