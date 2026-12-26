@@ -4,7 +4,7 @@ on:
   schedule:
     # 每天早上 6 点北京时间（UTC+8）运行
     - cron: '0 22 * * *'  # UTC 时间 22:00 对应北京时间 6:00
-  workflow_dispatch:  # 允许手动触发
+  workflow_dispatch: {}  # 允许手动触发
 
 jobs:
   auto-sign:
@@ -49,9 +49,7 @@ import os
 os.environ.setdefault("TOKEN", "mail-test")
 from settings import Settings
 from ext_notification import NotificationService
-NotificationService(Settings.load())._send_email("库街区自动签到 · 邮件测试", "如果您收到此邮件，说明库街区云端 SMTP 邮件推送配置成功。
-
-测试不会执行签到或消耗签到次数。")
+NotificationService(Settings.load())._send_email("库街区自动签到 · 邮件测试", "如果您收到此邮件，说明库街区云端 SMTP 邮件推送配置成功。\n\n测试不会执行签到或消耗签到次数。")
 PY
           else
             python auto_checkin.py
