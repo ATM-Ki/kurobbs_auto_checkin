@@ -37,5 +37,22 @@ jobs:
           BARK_DEVICE_KEY: ${{ secrets.BARK_DEVICE_KEY }}
           BARK_SERVER_URL: ${{ secrets.BARK_SERVER_URL }}
           SERVER3_SEND_KEY: ${{ secrets.SERVER3_SEND_KEY }} # ServerChan3
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
         run: |
-          python auto_checkin.py
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "$SMTP_HOST" ]; then
+            python - <<'PY'
+import os
+os.environ.setdefault("TOKEN", "mail-test")
+from settings import Settings
+from ext_notification import NotificationService
+NotificationService(Settings.load())._send_email("库街区自动签到 · 邮件测试", "如果您收到此邮件，说明库街区云端 SMTP 邮件推送配置成功。
+
+测试不会执行签到或消耗签到次数。")
+PY
+          else
+            python auto_checkin.py
+          fi
