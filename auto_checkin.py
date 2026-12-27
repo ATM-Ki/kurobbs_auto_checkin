@@ -28,6 +28,7 @@ class KurobbsClient:
     FIND_ROLE_LIST_API_URL = "https://api.kurobbs.com/gamer/role/default"
     SIGN_URL = "https://api.kurobbs.com/encourage/signIn/v2"
     USER_SIGN_URL = "https://api.kurobbs.com/user/signIn"
+    SIGN_RECORD_URL = "https://api.kurobbs.com/encourage/signIn/queryRecordV2"
     USER_MINE_URL = "https://api.kurobbs.com/user/mineV2"
 
     def __init__(self, token: str):
@@ -113,6 +114,7 @@ class KurobbsClient:
             "userId": role_info.get("userId", 0),
             "reqMonth": f"{beijing_time.month:02d}",
         }
+        self.sign_data = data
         return self._post(self.SIGN_URL, data)
 
     def sign_in(self) -> Response:
@@ -158,21 +160,47 @@ class KurobbsClient:
         else:
             self.exceptions.append(KurobbsClientException(f"{failure_message}, {resp.msg}"))
 
+    def _today_rewards(self) -> str:
+        """读取今天的实际游戏签到奖励（名称 × 数量）。"""
+        try:
+            resp = self._post(self.SIGN_RECORD_URL, getattr(self, "sign_data", {}))
+            today = datetime.now(ZoneInfo("Asia/Shanghai")).strftime("%Y-%m-%d")
+            records = resp.data if isinstance(resp.data, list) else []
+            rewards = []
+            for item in records:
+                if not isinstance(item, dict):
+                    continue
+                if not str(item.get("sigInDate", "")).startswith(today):
+                    continue
+                name = str(item.get("goodsName") or "").strip()
+                num = item.get("goodsNum")
+                if name:
+                    rewards.append(f"{name} ×{num}" if num not in (None, "") else name)
+            return "、".join(rewards)
+        except Exception as exc:  # 奖励查询失败不能掩盖签到本身的结果
+            logger.warning("查询签到奖励失败：{}", exc)
+            return ""
+
     def start(self):
         """Start the sign-in process."""
-        self._process_sign_action(
-            action_name="checkin",
-            action_method=self.checkin,
-            success_message="签到奖励签到成功",
-            failure_message="签到奖励签到失败",
-        )
+        checkin_resp = self.checkin()
+        reward_text = self._today_rewards()
+        reward_suffix = f"；今日奖励：{reward_text}" if reward_text else "；今日奖励：未查询到"
+        if checkin_resp.success:
+            self.result["checkin"] = "游戏签到成功" + reward_suffix
+        elif checkin_resp.code == 1511 or "重复签到" in checkin_resp.msg:
+            self.result["checkin"] = "游戏今日已签到" + reward_suffix
+        else:
+            self.exceptions.append(KurobbsClientException(f"游戏签到失败, {checkin_resp.msg}"))
+        logger.info(self.result.get("checkin", "游戏签到失败"))
 
-        self._process_sign_action(
-            action_name="sign_in",
-            action_method=self.sign_in,
-            success_message="社区签到成功",
-            failure_message="社区签到失败",
-        )
+        sign_resp = self.sign_in()
+        if sign_resp.success:
+            self.result["sign_in"] = "社区签到成功"
+        elif "重复签到" in sign_resp.msg:
+            self.result["sign_in"] = "社区今日已签到"
+        else:
+            self.exceptions.append(KurobbsClientException(f"社区签到失败, {sign_resp.msg}"))
 
         self._log()
 
