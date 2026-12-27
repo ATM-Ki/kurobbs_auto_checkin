@@ -70,11 +70,12 @@ class KurobbsClient:
             raise KurobbsClientException(f"Failed to parse response from {url}") from exc
 
         logger.debug(
-            "POST {} -> code={}, success={}, msg={}",
+            "POST {} -> code={}, success={}, msg={}, data={}",
             url,
             res.code,
             res.success,
             res.msg,
+            res.data,
         )
         return res
 
@@ -118,6 +119,28 @@ class KurobbsClient:
         """Perform the sign-in operation."""
         return self._post(self.USER_SIGN_URL, {"gameId": 2})
 
+    @staticmethod
+    def _format_reward_data(data: Any) -> str:
+        """从签到响应 data 中提取奖励名称和数量，未知结构不硬猜。"""
+        if not isinstance(data, (dict, list)):
+            return ""
+        rewards: List[str] = []
+        name_keys = ("goodsName", "goods_name", "rewardName", "reward_name", "itemName", "item_name", "name", "title")
+        count_keys = ("goodsNum", "goods_num", "rewardNum", "reward_num", "itemNum", "item_num", "num", "count", "quantity", "amount")
+        def walk(value: Any):
+            if isinstance(value, dict):
+                name = next((str(value[k]).strip() for k in name_keys if value.get(k) not in (None, "")), "")
+                count = next((str(value[k]).strip() for k in count_keys if value.get(k) not in (None, "")), "")
+                if name and name not in ("签到成功", "社区签到成功", "success"):
+                    rewards.append(f"{name} ×{count}" if count else name)
+                for child in value.values():
+                    walk(child)
+            elif isinstance(value, list):
+                for child in value:
+                    walk(child)
+        walk(data)
+        return "、".join(dict.fromkeys(rewards))
+
     def _process_sign_action(
         self,
         action_name: str,
@@ -128,8 +151,10 @@ class KurobbsClient:
         """Handle the common logic for sign-in actions."""
         resp = action_method()
         if resp.success:
-            self.result[action_name] = success_message
-            logger.info("{} -> {}", action_name, success_message)
+            reward_text = self._format_reward_data(resp.data)
+            message = f"{success_message}；获得奖励：{reward_text}" if reward_text else f"{success_message}；奖励详情：接口未返回"
+            self.result[action_name] = message
+            logger.info("{} -> {}", action_name, message)
         else:
             self.exceptions.append(KurobbsClientException(f"{failure_message}, {resp.msg}"))
 
