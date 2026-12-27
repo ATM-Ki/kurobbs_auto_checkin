@@ -15,6 +15,9 @@ on:
 permissions:
   contents: read
 
+permissions:
+  contents: write
+
 jobs:
   auto-sign:
     runs-on: ubuntu-latest
