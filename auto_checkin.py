@@ -241,6 +241,11 @@ def main():
         kurobbs.start()
         if kurobbs.msg:
             notifier.send(kurobbs.msg)
+            # 写入结果文件供汇总邮件读取
+            import json as _json
+            from datetime import datetime as _dt
+            with open("result.json", "w", encoding="utf-8") as f:
+                _json.dump({"project": "库街区", "ok": True, "message": kurobbs.msg, "time": _dt.now().strftime("%Y-%m-%d %H:%M:%S")}, f, ensure_ascii=False)
     except KurobbsClientException as e:
         logger.error(str(e))
         notifier.send(str(e))
